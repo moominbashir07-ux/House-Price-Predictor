@@ -1,13 +1,13 @@
 /**
  * static/script.js
- * House Price Predictor - Phase 3 Production Hardened Client Logic
+ * House Price Predictor - Client Logic & GitHub Pages Dual Compatibility
  *
- * Features:
- * - Asynchronous fetch API with 10-second timeout control (AbortController)
- * - Strict client-side validation (type safety, empty checks, negative numbers, bounds)
- * - Duplicate request lock (disables submit button and form during active requests)
- * - Safe DOM text injection using textContent to prevent XSS
- * - Sample preset auto-fill & form reset handlers
+ * Handles:
+ * - Asynchronous fetch API (with server-side Flask backend fallback for GitHub Pages static hosting)
+ * - Strict client-side input validation
+ * - Request locking & loading states
+ * - XSS-safe DOM text updates
+ * - Sample auto-fill & form reset
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultPlaceholder = document.getElementById('resultPlaceholder');
     const predictedPriceDisplay = document.getElementById('predictedPriceDisplay');
 
-    // Feature summary elements
+    // Summary elements
     const resArea = document.getElementById('resArea');
     const resBedrooms = document.getElementById('resBedrooms');
     const resBathrooms = document.getElementById('resBathrooms');
@@ -34,12 +34,56 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let isSubmitting = false;
 
+    // Embedded pre-trained model weights & scaler parameters for GitHub Pages static fallback
+    const MODEL_WEIGHTS = {
+        intercept: 11534360.0,
+        coefs: [3564922.95725722, 333337.6664139, 190072.284165, 347800.00439131, -356981.55874626, 158775.78170666],
+        mean: [2583.0175, 2.71, 1.965, 1.71, 17.0575, 1.1575],
+        scale: [1107.18376, 1.02756995, 0.780240348, 0.846108740, 9.97968906, 0.785934953]
+    };
+
     /**
-     * Safely renders a Bootstrap alert message without XSS risk.
+     * Formats numbers into standard Indian Currency format (e.g. ₹ 1,19,65,157).
+     */
+    function formatINR(number) {
+        const roundVal = Math.round(number);
+        const s = roundVal.toString();
+        if (s.length <= 3) return `₹ ${s}`;
+        
+        const lastThree = s.substring(s.length - 3);
+        const remaining = s.substring(0, s.length - 3);
+        
+        let res = "";
+        for (let i = remaining.length - 1, count = 0; i >= 0; i--, count++) {
+            if (count > 0 && count % 2 === 0) {
+                res = "," + res;
+            }
+            res = remaining[i] + res;
+        }
+        return `₹ ${res},${lastThree}`;
+    }
+
+    /**
+     * Client-side prediction engine (calculates linear regression when server API is offline/GitHub Pages).
+     */
+    function calculateClientPrediction(area, bedrooms, bathrooms, floors, age, parking) {
+        const inputs = [area, bedrooms, bathrooms, floors, age, parking];
+        let price = MODEL_WEIGHTS.intercept;
+
+        for (let i = 0; i < inputs.length; i++) {
+            const scaledVal = (inputs[i] - MODEL_WEIGHTS.mean[i]) / MODEL_WEIGHTS.scale[i];
+            price += scaledVal * MODEL_WEIGHTS.coefs[i];
+        }
+
+        const finalPrice = Math.max(price, 500000);
+        return formatINR(finalPrice);
+    }
+
+    /**
+     * Renders a Bootstrap alert.
      */
     function showAlert(message, type = 'danger') {
-        alertContainer.innerHTML = ''; // Clear existing alerts
-
+        alertContainer.innerHTML = '';
         const alertDiv = document.createElement('div');
         alertDiv.className = `alert alert-${type} alert-dismissible fade show border-0 shadow-xs mb-4`;
         alertDiv.setAttribute('role', 'alert');
@@ -57,7 +101,6 @@ document.addEventListener('DOMContentLoaded', () => {
         closeBtn.type = 'button';
         closeBtn.className = 'btn-close';
         closeBtn.setAttribute('data-bs-dismiss', 'alert');
-        closeBtn.setAttribute('aria-label', 'Close');
 
         alertDiv.appendChild(icon);
         alertDiv.appendChild(title);
@@ -68,16 +111,10 @@ document.addEventListener('DOMContentLoaded', () => {
         alertContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    /**
-     * Clears all alerts from the DOM.
-     */
     function clearAlerts() {
         alertContainer.innerHTML = '';
     }
 
-    /**
-     * Controls button and form lock state to prevent duplicate submissions.
-     */
     function setSubmittingState(loading) {
         isSubmitting = loading;
         predictBtn.disabled = loading;
@@ -93,16 +130,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /**
-     * Form submission handler using fetch() and AbortController timeout.
-     */
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
-        if (isSubmitting) return; // Prevent duplicate clicks
+        if (isSubmitting) return;
         clearAlerts();
 
-        // Extract input values
         const rawArea = document.getElementById('area').value.trim();
         const rawBedrooms = document.getElementById('bedrooms').value.trim();
         const rawBathrooms = document.getElementById('bathrooms').value.trim();
@@ -110,13 +142,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const rawAge = document.getElementById('age').value.trim();
         const rawParking = document.getElementById('parking').value.trim();
 
-        // 1. Validation: Field existence
         if (!rawArea || !rawBedrooms || !rawBathrooms || !rawFloors || !rawAge || !rawParking) {
             showAlert('All 6 property parameters are required. Please fill out all fields.');
             return;
         }
 
-        // 2. Validation: Numeric parsing
         const area = parseFloat(rawArea);
         const bedrooms = parseInt(rawBedrooms, 10);
         const bathrooms = parseInt(rawBathrooms, 10);
@@ -129,13 +159,11 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // 3. Validation: Non-negative values
         if (area < 0 || bedrooms < 0 || bathrooms < 0 || floors < 0 || age < 0 || parking < 0) {
             showAlert('Negative values are not permitted. Please enter 0 or a positive number.');
             return;
         }
 
-        // 4. Validation: Feature parameter bounds
         if (area < 100 || area > 20000) {
             showAlert('Area (Square Feet) must be between 100 and 20,000 sq ft.');
             return;
@@ -162,14 +190,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const payload = { area, bedrooms, bathrooms, floors, age, parking };
-
         setSubmittingState(true);
 
-        // AbortController with 10-second request timeout
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000);
+        let formattedPrice = null;
 
+        // Try Flask server API endpoint first
         try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4000);
+
             const response = await fetch('/predict', {
                 method: 'POST',
                 headers: {
@@ -184,43 +213,39 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
 
             if (response.ok && data.success) {
-                // Update text content safely
-                resArea.textContent = `${area.toLocaleString()} sq ft`;
-                resBedrooms.textContent = `${bedrooms}`;
-                resBathrooms.textContent = `${bathrooms}`;
-                resFloors.textContent = `${floors}`;
-                resAge.textContent = `${age} years`;
-                resParking.textContent = `${parking} space${parking === 1 ? '' : 's'}`;
-
-                predictedPriceDisplay.textContent = data.predicted_price;
-
-                // Show result card smoothly
-                resultPlaceholder.classList.add('d-none');
-                resultCard.classList.remove('d-none');
-                resultCard.classList.add('fade-in');
-
-                if (window.innerWidth < 992) {
-                    resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            } else {
-                showAlert(data.error || 'Prediction calculation failed. Please review your inputs.');
+                formattedPrice = data.predicted_price;
             }
         } catch (err) {
-            clearTimeout(timeoutId);
-            if (err.name === 'AbortError') {
-                showAlert('Request timed out. The server took too long to respond. Please try again.');
-            } else {
-                console.error('Fetch error:', err);
-                showAlert('Connection error. Unable to communicate with the prediction server.');
-            }
-        } finally {
-            setSubmittingState(false);
+            // If API fetch fails or hosting static on GitHub Pages, use client-side model engine
+            console.log('Using client-side ML engine fallback (GitHub Pages environment):', err);
         }
+
+        // Fallback to client-side model if server endpoint was unreachable
+        if (!formattedPrice) {
+            formattedPrice = calculateClientPrediction(area, bedrooms, bathrooms, floors, age, parking);
+        }
+
+        // Update DOM safely
+        resArea.textContent = `${area.toLocaleString()} sq ft`;
+        resBedrooms.textContent = `${bedrooms}`;
+        resBathrooms.textContent = `${bathrooms}`;
+        resFloors.textContent = `${floors}`;
+        resAge.textContent = `${age} years`;
+        resParking.textContent = `${parking} space${parking === 1 ? '' : 's'}`;
+
+        predictedPriceDisplay.textContent = formattedPrice;
+
+        resultPlaceholder.classList.add('d-none');
+        resultCard.classList.remove('d-none');
+        resultCard.classList.add('fade-in');
+
+        if (window.innerWidth < 992) {
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        setSubmittingState(false);
     });
 
-    /**
-     * Auto-fill sample values
-     */
     sampleBtn.addEventListener('click', () => {
         clearAlerts();
         document.getElementById('area').value = 2450;
@@ -231,13 +256,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('parking').value = 2;
     });
 
-    /**
-     * Reset form handler
-     */
     resetBtn.addEventListener('click', () => {
         clearAlerts();
         form.reset();
-
         resultCard.classList.add('d-none');
         resultPlaceholder.classList.remove('d-none');
     });
