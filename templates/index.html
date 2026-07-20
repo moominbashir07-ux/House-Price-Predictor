@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>House Price Prediction - Machine Learning Web App</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-body-tertiary">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="#">
+                <i class="fa-solid fa-house-chimney me-2 fs-4"></i>
+                <span>House Price Predictor</span>
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-white text-primary fw-semibold px-3 py-2 rounded-pill shadow-xs">
+                    <i class="fa-solid fa-robot me-1"></i> Linear Regression AI
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="py-5 bg-white border-bottom text-center">
+        <div class="container max-w-800">
+            <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1 rounded-pill mb-3">
+                Internship Portfolio Project
+            </span>
+            <h1 class="fw-extrabold text-dark display-5 mb-3">House Price Prediction using Machine Learning</h1>
+            <p class="lead text-secondary mb-0">
+                Estimate real estate valuations instantly using a Scikit-learn Linear Regression model trained on numeric property features.
+            </p>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="container my-5">
+
+        <!-- Prediction Form & Result Grid -->
+        <div class="row g-4 justify-content-center">
+            
+            <!-- Prediction Form Column -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    <div class="card-header bg-primary text-white p-4">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <h4 class="fw-bold mb-1"><i class="fa-solid fa-sliders me-2"></i>Property Parameters</h4>
+                                <p class="mb-0 text-white-50 fs-7">Enter property parameters to calculate price</p>
+                            </div>
+                            <span class="badge bg-white text-primary">6 Features</span>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- Alert Container -->
+                        <div id="alertContainer"></div>
+
+                        <form id="predictionForm" novalidate>
+                            <div class="row g-3">
+                                
+                                <!-- Area (Sq. Ft.) -->
+                                <div class="col-md-6">
+                                    <label for="area" class="form-label fw-semibold">
+                                        <i class="fa-solid fa-ruler-combined text-primary me-1"></i> Area (Square Feet) <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="area" name="area" placeholder="e.g. 1850" min="100" max="20000" required>
+                                        <span class="input-group-text bg-light text-muted">sq ft</span>
+                                    </div>
+                                    <div class="form-text fs-7">Range: 100 - 20,000 sq ft</div>
+                                </div>
+
+                                <!-- Bedrooms -->
+                                <div class="col-md-6">
+                                    <label for="bedrooms" class="form-label fw-semibold">
+                                        <i class="fa-solid fa-bed text-primary me-1"></i> Bedrooms <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" class="form-control" id="bedrooms" name="bedrooms" placeholder="e.g. 3" min="1" max="15" required>
+                                    <div class="form-text fs-7">Range: 1 - 15 bedrooms</div>
+                                </div>
+
+                                <!-- Bathrooms -->
+                                <div class="col-md-6">
+                                    <label for="bathrooms" class="form-label fw-semibold">
+                                        <i class="fa-solid fa-bath text-primary me-1"></i> Bathrooms <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" class="form-control" id="bathrooms" name="bathrooms" placeholder="e.g. 2" min="1" max="15" required>
+                                    <div class="form-text fs-7">Range: 1 - 15 bathrooms</div>
+                                </div>
+
+                                <!-- Floors -->
+                                <div class="col-md-6">
+                                    <label for="floors" class="form-label fw-semibold">
+                                        <i class="fa-solid fa-building text-primary me-1"></i> Floors <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" class="form-control" id="floors" name="floors" placeholder="e.g. 2" min="1" max="10" required>
+                                    <div class="form-text fs-7">Range: 1 - 10 floors</div>
+                                </div>
+
+                                <!-- House Age -->
+                                <div class="col-md-6">
+                                    <label for="age" class="form-label fw-semibold">
+                                        <i class="fa-solid fa-calendar-days text-primary me-1"></i> House Age (Years) <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="age" name="age" placeholder="e.g. 5" min="0" max="150" required>
+                                        <span class="input-group-text bg-light text-muted">years</span>
+                                    </div>
+                                    <div class="form-text fs-7">0 for new construction</div>
+                                </div>
+
+                                <!-- Parking Spaces -->
+                                <div class="col-md-6">
+                                    <label for="parking" class="form-label fw-semibold">
+                                        <i class="fa-solid fa-car text-primary me-1"></i> Parking Spaces <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number" class="form-control" id="parking" name="parking" placeholder="e.g. 1" min="0" max="10" required>
+                                    <div class="form-text fs-7">Range: 0 - 10 vehicles</div>
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4 text-muted">
+
+                            <!-- Form Action Buttons -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div class="d-flex gap-2">
+                                    <button type="button" id="sampleBtn" class="btn btn-outline-primary fw-semibold px-3">
+                                        <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Sample Values
+                                    </button>
+                                    <button type="button" id="resetBtn" class="btn btn-outline-secondary fw-semibold px-3">
+                                        <i class="fa-solid fa-rotate-left me-1"></i> Reset
+                                    </button>
+                                </div>
+                                <button type="submit" id="predictBtn" class="btn btn-primary btn-lg fw-bold px-4 shadow-sm">
+                                    <span id="btnText"><i class="fa-solid fa-calculator me-2"></i>Predict Price</span>
+                                    <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prediction Result Column -->
+            <div class="col-lg-5">
+                <!-- Result Card (Initially Hidden) -->
+                <div id="resultCard" class="card border-0 shadow-sm rounded-4 d-none h-100 border-start border-primary border-4">
+                    <div class="card-body p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <span class="badge bg-success-subtle text-success fw-bold px-3 py-2 rounded-pill">
+                                    <i class="fa-solid fa-circle-check me-1"></i> Prediction Generated
+                                </span>
+                                <small class="text-muted"><i class="fa-regular fa-clock me-1"></i>Instant AI Model</small>
+                            </div>
+
+                            <h5 class="text-uppercase text-muted fw-semibold fs-7 tracking-wide mb-2">Estimated House Price</h5>
+                            
+                            <div class="p-3 bg-primary-subtle rounded-3 text-center my-3 border border-primary-subtle">
+                                <span id="predictedPriceDisplay" class="display-6 fw-extrabold text-primary d-block">
+                                    ₹ 0
+                                </span>
+                            </div>
+
+                            <p class="text-success fw-semibold small text-center mb-4">
+                                <i class="fa-solid fa-circle-check me-1"></i> Prediction generated successfully
+                            </p>
+
+                            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-list-check me-2 text-primary"></i>Input Feature Summary:</h6>
+                            <div class="bg-light p-3 rounded-3 border">
+                                <ul class="list-unstyled mb-0 fs-7 text-secondary">
+                                    <li class="d-flex justify-content-between py-1 border-bottom">
+                                        <span><i class="fa-solid fa-ruler-combined me-1"></i> Area:</span>
+                                        <strong id="resArea" class="text-dark">0 sq ft</strong>
+                                    </li>
+                                    <li class="d-flex justify-content-between py-1 border-bottom">
+                                        <span><i class="fa-solid fa-bed me-1"></i> Bedrooms:</span>
+                                        <strong id="resBedrooms" class="text-dark">0</strong>
+                                    </li>
+                                    <li class="d-flex justify-content-between py-1 border-bottom">
+                                        <span><i class="fa-solid fa-bath me-1"></i> Bathrooms:</span>
+                                        <strong id="resBathrooms" class="text-dark">0</strong>
+                                    </li>
+                                    <li class="d-flex justify-content-between py-1 border-bottom">
+                                        <span><i class="fa-solid fa-building me-1"></i> Floors:</span>
+                                        <strong id="resFloors" class="text-dark">0</strong>
+                                    </li>
+                                    <li class="d-flex justify-content-between py-1 border-bottom">
+                                        <span><i class="fa-solid fa-calendar-days me-1"></i> House Age:</span>
+                                        <strong id="resAge" class="text-dark">0 years</strong>
+                                    </li>
+                                    <li class="d-flex justify-content-between py-1">
+                                        <span><i class="fa-solid fa-car me-1"></i> Parking:</span>
+                                        <strong id="resParking" class="text-dark">0 spaces</strong>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 text-center">
+                            <small class="text-muted fs-7">
+                                Model: Linear Regression | Scaler: StandardScaler
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placeholder Result Card (Shown when no prediction yet) -->
+                <div id="resultPlaceholder" class="card border-0 shadow-sm rounded-4 h-100 text-center p-5 justify-content-center bg-white">
+                    <div class="my-auto">
+                        <div class="icon-circle bg-light text-primary mx-auto mb-3">
+                            <i class="fa-solid fa-chart-line fs-2"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark">Valuation Output Ready</h5>
+                        <p class="text-muted small max-w-300 mx-auto">
+                            Fill out the property parameters on the left and click <strong>Predict Price</strong> to calculate the estimated house value.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- About Model & Evaluation Section -->
+        <section class="mt-5 pt-4 border-top">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h3 class="fw-bold text-dark mb-1"><i class="fa-solid fa-brain me-2 text-primary"></i>About Model & Performance</h3>
+                    <p class="text-muted mb-0">Phase 1 Scikit-learn Model Architecture & Evaluation Metrics</p>
+                </div>
+                <span class="badge bg-primary px-3 py-2 rounded-pill">Scikit-learn 1.8</span>
+            </div>
+
+            <!-- Model Info Grid -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                        <span class="text-muted fs-7 fw-semibold text-uppercase">Algorithm</span>
+                        <h5 class="fw-bold text-primary mt-1 mb-0">{{ model_metrics.algorithm }}</h5>
+                        <small class="text-secondary mt-1">Supervised Learning</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                        <span class="text-muted fs-7 fw-semibold text-uppercase">Dataset</span>
+                        <h5 class="fw-bold text-dark mt-1 mb-0">{{ model_metrics.dataset_name }}</h5>
+                        <small class="text-secondary mt-1">500 Records</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                        <span class="text-muted fs-7 fw-semibold text-uppercase">Features Used</span>
+                        <h5 class="fw-bold text-dark mt-1 mb-0">{{ model_metrics.num_features }} Features</h5>
+                        <small class="text-secondary mt-1">StandardScaler Normalized</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                        <span class="text-muted fs-7 fw-semibold text-uppercase">Train / Test Split</span>
+                        <h5 class="fw-bold text-dark mt-1 mb-0">{{ model_metrics.train_test_split }}</h5>
+                        <small class="text-secondary mt-1">400 Train / 100 Test</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Evaluation Metric Cards -->
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white border-start border-success border-4 h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase fs-7">R² Score</span>
+                            <span class="badge bg-success-subtle text-success fw-bold">99.19%</span>
+                        </div>
+                        <h2 class="display-6 fw-extrabold text-success mb-1" id="metricR2">{{ model_metrics.r2_score }}</h2>
+                        <p class="text-muted fs-7 mb-0">Variance Explained (High Accuracy)</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white border-start border-primary border-4 h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase fs-7">Mean Absolute Error (MAE)</span>
+                            <span class="badge bg-primary-subtle text-primary fw-bold">INR</span>
+                        </div>
+                        <h3 class="fw-extrabold text-primary mb-1">{{ model_metrics.mae }}</h3>
+                        <p class="text-muted fs-7 mb-0">Average absolute prediction deviation</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white border-start border-info border-4 h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted fw-bold text-uppercase fs-7">Root Mean Squared Error (RMSE)</span>
+                            <span class="badge bg-info-subtle text-info-emphasis fw-bold">INR</span>
+                        </div>
+                        <h3 class="fw-extrabold text-dark mb-1">{{ model_metrics.rmse }}</h3>
+                        <p class="text-muted fs-7 mb-0">Residual standard deviation</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dataset Information Section -->
+        <section class="mt-5 pt-4 border-top">
+            <div class="mb-4">
+                <h3 class="fw-bold text-dark mb-1"><i class="fa-solid fa-database me-2 text-primary"></i>Dataset Information</h3>
+                <p class="text-muted mb-0">Clean numeric dataset overview used for model training</p>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-2-4 col-sm-6">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white text-center">
+                        <i class="fa-solid fa-table-list text-primary fs-3 mb-2"></i>
+                        <span class="text-muted fs-7 d-block">Dataset Size</span>
+                        <strong class="text-dark fs-6">{{ dataset_info.size }}</strong>
+                    </div>
+                </div>
+                <div class="col-md-2-4 col-sm-6">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white text-center">
+                        <i class="fa-solid fa-sliders text-primary fs-3 mb-2"></i>
+                        <span class="text-muted fs-7 d-block">Features</span>
+                        <strong class="text-dark fs-6">{{ dataset_info.features }}</strong>
+                    </div>
+                </div>
+                <div class="col-md-2-4 col-sm-6">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white text-center">
+                        <i class="fa-solid fa-bullseye text-primary fs-3 mb-2"></i>
+                        <span class="text-muted fs-7 d-block">Target Variable</span>
+                        <strong class="text-dark fs-6">{{ dataset_info.target }}</strong>
+                    </div>
+                </div>
+                <div class="col-md-2-4 col-sm-6">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white text-center">
+                        <i class="fa-solid fa-circle-check text-success fs-3 mb-2"></i>
+                        <span class="text-muted fs-7 d-block">Missing Values</span>
+                        <strong class="text-dark fs-6">{{ dataset_info.missing_values }}</strong>
+                    </div>
+                </div>
+                <div class="col-md-2-4 col-sm-6">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white text-center">
+                        <i class="fa-solid fa-code text-primary fs-3 mb-2"></i>
+                        <span class="text-muted fs-7 d-block">Algorithm</span>
+                        <strong class="text-dark fs-6">{{ dataset_info.algorithm }}</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visualizations Section -->
+        <section class="mt-5 pt-4 border-top">
+            <div class="mb-4">
+                <h3 class="fw-bold text-dark mb-1"><i class="fa-solid fa-chart-scatter me-2 text-primary"></i>Model & Data Visualizations</h3>
+                <p class="text-muted mb-0">Exploratory plots & actual vs predicted regression performance chart</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+                        <div class="card-header bg-white border-bottom p-3">
+                            <h6 class="fw-bold mb-0 text-dark">Actual vs Predicted Prices Scatter Plot</h6>
+                        </div>
+                        <div class="card-body p-3 text-center">
+                            <img src="{{ url_for('static', filename='images/actual_vs_predicted.png') }}" class="img-fluid rounded-3 border" alt="Actual vs Predicted Chart">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+                        <div class="card-header bg-white border-bottom p-3">
+                            <h6 class="fw-bold mb-0 text-dark">Feature Correlation Matrix Heatmap</h6>
+                        </div>
+                        <div class="card-body p-3 text-center">
+                            <img src="{{ url_for('static', filename='images/correlation_matrix.png') }}" class="img-fluid rounded-3 border" alt="Correlation Matrix">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-top py-4 mt-5">
+        <div class="container text-center">
+            <p class="mb-1 text-dark fw-semibold">House Price Predictor — Full Stack ML Project</p>
+            <p class="text-muted fs-7 mb-0">
+                Created for Internship Portfolio | Tech Stack: Python 3.13, Flask, Scikit-learn, Pandas, NumPy, Joblib, Bootstrap 5
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Client JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
